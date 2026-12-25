@@ -18,7 +18,7 @@ TFHpple 是 iOS/macOS 上一个 **HTML/XML 解析 + XPath 查询** 的 Objective
 Swift Package,只依赖系统自带的 `libxml2`(由包自己链接,工程不用再配头文件路径与 `libxml2.tbd`):
 
 ```swift
-.package(url: "https://github.com/opensrdmain/TFHpple.git", from: "1.0.0")
+.package(url: "https://github.com/opensrdmain/TFHpple.git", from: "1.0.1")
 ```
 
 公开头文件(在 `include/`)两个:`TFHpple.h`、`TFHppleElement.h`。`XPathQuery.h` 是实现细节,包外引用不到。
@@ -246,3 +246,12 @@ NSString *txt  = [a text];     // @"标题A"
 - [ ] 是否对返回结果做了 `nil` / `count == 0` 双重判空?
 - [ ] 循环里有没有重复访问 `.children` / `.attributes`?缓存它。
 - [ ] 是否需要跨线程?如需,**每线程独立**构造 `TFHpple`。
+
+---
+
+## 11. 与原版的出入
+
+1.0.0 的 `.h` / `.m` 与原来那份逐字节相同。之后改过的(都在 `XPathQuery.m`):
+
+- **1.0.1** 解析 HTML 时带上 `HTML_PARSE_RECOVER`。原来脚本里出现的任何「`</` + 字母」都被当成结束标签,容器里夹一段 `document.write('<div>…</div>')`,后面的内容就被切到容器外,`//div[@id='content']//p` 只取到前半截。现在与浏览器一致:脚本的内容原样跳过,到 `</script>` 为止。
+- **1.0.1** XML 里用了文件自己声明的实体(`<!ENTITY pub "…">`、正文里 `&pub;`)不再崩溃。原来把实体声明当成普通节点去读它的属性。实体的文字照旧在父节点的 `content` 里。

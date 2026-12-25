@@ -81,7 +81,8 @@ NSDictionary *DictionaryForNode(xmlNodePtr currentNode, NSMutableDictionary *par
         }
     }
 
-    xmlNodePtr childNode = currentNode->children;
+    // 实体引用(&pub;)的 children 指着实体声明,不是节点,当节点走会崩;它的文字已在上面的 nodeContent 里
+    xmlNodePtr childNode = currentNode->type == XML_ENTITY_REF_NODE ? NULL : currentNode->children;
     if (childNode) {
         NSMutableArray *childContentArray = [NSMutableArray array];
         while (childNode) {
@@ -171,7 +172,8 @@ NSArray *PerformHTMLXPathQueryWithEncoding(NSData *document, NSString *query,NSS
     /* Load XML document */
     const char *encoded = encoding ? [encoding cStringUsingEncoding:NSUTF8StringEncoding] : NULL;
 
-    doc = htmlReadMemory([document bytes], (int)[document length], "", encoded, HTML_PARSE_NOWARNING | HTML_PARSE_NOERROR);
+    // RECOVER:不带它时脚本里出现的任何 </字母 都当结束标签,document.write('<div>…</div>') 会把外面的容器提前关掉
+    doc = htmlReadMemory([document bytes], (int)[document length], "", encoded, HTML_PARSE_RECOVER | HTML_PARSE_NOWARNING | HTML_PARSE_NOERROR);
     if (doc == NULL) {
 #ifdef DEBUG
         NSLog(@"Unable to parse.");
